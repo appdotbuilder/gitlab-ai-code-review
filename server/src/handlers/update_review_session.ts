@@ -1,24 +1,41 @@
+import { db } from '../db';
+import { codeReviewSessionsTable } from '../db/schema';
 import { type UpdateCodeReviewSessionInput, type CodeReviewSession } from '../schema';
+import { eq } from 'drizzle-orm';
 
 export async function updateReviewSession(input: UpdateCodeReviewSessionInput): Promise<CodeReviewSession> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is to update the status and completion details
-    // of an existing code review session.
-    //
-    // Implementation should:
-    // 1. Find the existing review session by ID
-    // 2. Update the specified fields (status, completed_at, error_message)
-    // 3. Update the updated_at timestamp
-    // 4. Return the updated review session
-    
-    return {
-        id: input.id,
-        merge_request_id: 0, // Will be fetched from DB
-        status: input.status || 'pending',
-        started_at: new Date(), // Will be from DB
-        completed_at: input.completed_at || null,
-        error_message: input.error_message || null,
-        created_at: new Date(), // Will be from DB
-        updated_at: new Date()
-    } as CodeReviewSession;
+  try {
+    // Build update object with only provided fields
+    const updateData: any = {
+      updated_at: new Date()
+    };
+
+    if (input.status !== undefined) {
+      updateData.status = input.status;
+    }
+
+    if (input.completed_at !== undefined) {
+      updateData.completed_at = input.completed_at;
+    }
+
+    if (input.error_message !== undefined) {
+      updateData.error_message = input.error_message;
+    }
+
+    // Update the review session
+    const result = await db.update(codeReviewSessionsTable)
+      .set(updateData)
+      .where(eq(codeReviewSessionsTable.id, input.id))
+      .returning()
+      .execute();
+
+    if (result.length === 0) {
+      throw new Error(`Code review session with ID ${input.id} not found`);
+    }
+
+    return result[0];
+  } catch (error) {
+    console.error('Review session update failed:', error);
+    throw error;
+  }
 }
